@@ -84,8 +84,9 @@ if status is-interactive; and test -t 1; and test -t 2; and not set -q OOPS_DISA
                     test (count $words) = 1; and printf '%s\n' zsh bash fish
                     return
                 case clear
-                    printf '%s\t%s\n' --all 'Also empty the log of this tab' \
-                        --dry-run 'Say what would be removed, delete nothing'
+                    # Each of them works only once.
+                    contains -- --all $words; or printf '%s\t%s\n' --all 'Also empty the log of this tab'
+                    contains -- --dry-run $words; or printf '%s\t%s\n' --dry-run 'Say what would be removed, delete nothing'
                     return
                 case doctor pause resume status
                     return

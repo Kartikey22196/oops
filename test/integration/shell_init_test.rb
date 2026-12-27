@@ -895,6 +895,21 @@ class ShellInitIntegrationTest < Minitest::Test
     check_tab_completion("bash")
   end
 
+  # A name that starts like a command shows that commands are not offered here,
+  # a quoted sign that only a real redirection counts.
+  def test_bash_completes_file_names_after_a_redirection
+    write_bashrc
+    @env["PATH"] = "#{File.dirname(EXE)}:#{@env['PATH']}"
+    ["uniq file", "doctor.log"].each { |name| File.write("#{@home}/#{name}", "") }
+    Dir.mkdir("#{@home}/logs")
+    spawn_shell("bash", "-i")
+    ["oops -p > uniq\t", "oops --json 2>uniq\t", "oops -p >> 'uniq\t", "oops status < doct\t", "oops -p > lo\tx",
+     "oops grep '>' stat\t-p", "echo done"].each { |line| run_line(line) }
+    assert_equal ["oops -p > uniq\\ file", "oops --json 2>uniq\\ file", "oops -p >> 'uniq file'",
+                  "oops status < doctor.log", "oops -p > logs/x", "oops grep '>' stat-p", "echo done"],
+                 records.map(&:cmd).map(&:strip)
+  end
+
   # compinit usually runs below the oops line, and completions can only be
   # registered after it.
   def test_zsh_completes_commands_and_options_when_compinit_runs_later

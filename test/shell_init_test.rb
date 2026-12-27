@@ -73,7 +73,7 @@ class ShellInitTest < Minitest::Test
   def test_bash_completion_offers_what_fits_at_the_cursor
     function = Oops::ShellInit.snippet("bash")[/^ *__oops_complete\(\) \{$.*?^    \}$/m]
     check_completion do |words|
-      script = "set -u\n#{function}\nCOMP_WORDS=(\"$@\"); COMP_CWORD=$(($# - 1)); __oops_complete oops x y\n" \
+      script = "set -u\n#{function}\nCOMP_WORDS=(\"$@\"); COMP_CWORD=$(($# - 1)); __oops_complete oops \"${!#}\" y\n" \
                "printf '%s\\n' ${COMPREPLY[@]+\"${COMPREPLY[@]}\"}"
       IO.popen(["bash", "-c", script, "bash", *words], &:read).split
     end
@@ -97,6 +97,8 @@ class ShellInitTest < Minitest::Test
       ["oops", ""] => Oops::CLI.const_get(:SUGGESTIONS), %w[oops p] => %w[pause pick], %w[oops init] => %w[init],
       ["oops", "init", ""] => Oops::ShellInit::SHELLS, ["oops", "init", "zsh", ""] => [],
       ["oops", "clear", ""] => %w[--all --dry-run], %w[oops clear --d] => %w[--dry-run],
+      %w[oops clear --all -] => %w[--dry-run], %w[oops clear --dry-run -] => %w[--all],
+      %w[oops clear --all] => %w[--all], %w[oops clear --all --dry-run -] => [],
       ["oops", "pause", ""] => [], %w[oops status -] => [],
       %w[oops -] => options, %w[oops err -] => options, %w[oops grep init --a] => %w[--all-tabs],
       ["oops", "-p", ""] => %w[err grep pick], ["oops", "-n", ""] => [], ["oops", "-n", "2", ""] => %w[err grep pick],
