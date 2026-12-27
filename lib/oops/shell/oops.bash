@@ -320,6 +320,53 @@ if [[ $- == *i* ]] && [ -t 0 ] && [ -t 1 ] && [ -z "${OOPS_DISABLE:-}" ] &&
       __oops_history_number
     }
 
+    # --- tab completion ---
+
+    # Options may come before err, pick and grep; the other commands are only
+    # known as the first word. The candidates go through "$@", so $IFS does not
+    # matter and shellcheck has no unquoted list to warn about.
+    __oops_complete() {
+      local cur=${COMP_WORDS[COMP_CWORD]:-} first= word= i
+      COMPREPLY=()
+      [ "$COMP_CWORD" -lt 2 ] || first=${COMP_WORDS[1]}
+      set --
+      case $first in
+        init) [ "$COMP_CWORD" -gt 2 ] || set -- zsh bash fish ;;
+        clear) set -- --all --dry-run ;;
+        doctor | pause | resume | status) ;;
+        *)
+          # $word: the command or count typed so far. -n takes the next word.
+          for ((i = 1; i < COMP_CWORD; i++)); do
+            case ${COMP_WORDS[i]} in
+              -n) i=$((i + 1)) ;;
+              -*) ;;
+              *) word=${COMP_WORDS[i]} && break ;;
+            esac
+          done
+          if [ "$i" -gt "$COMP_CWORD" ]; then
+            return 0
+          fi
+          case $cur in
+            -*)
+              set -- -n --github --time --output-only --show-secrets -p --print --json --gist --pick --all-tabs \
+                -v --version -h --help
+              ;;
+            *)
+              if [ "$COMP_CWORD" = 1 ]; then
+                set -- err pick grep init doctor pause resume status clear
+              elif [ -z "$word" ]; then
+                set -- err pick grep
+              fi
+              ;;
+          esac
+          ;;
+      esac
+      for word in "$@"; do
+        case $word in "$cur"*) COMPREPLY+=("$word") ;; esac
+      done
+    }
+    complete -F __oops_complete oops
+
     # Once per shell process; sourcing ~/.bashrc again must not redo this.
     if [ -z "${__oops_hooked:-}" ]; then
       __oops_hooked=1
